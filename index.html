@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>SGM 2 Kişilik Satranç v2.3</title>
+<title>SGM 2 Kişilik Satranç v2.4</title>
 <style>
   :root {
     --bg: #0d0116;
@@ -11,14 +11,59 @@
     --panel-2: #1f0633;
     --border: #3c1361;
     --accent: #b026ff;
-    --sq-light: #36204d;
-    --sq-dark: #1a0c2b;
+    --sq-light: #7c4dff;
+    --sq-dark: #2c104a;
     --text: #f3e8ff;
     --muted: #b794d4;
     --danger: #ff476f;
     --ok: #38e59d;
-    --highlight: rgba(176, 38, 255, 0.45);
+    --highlight: rgba(176, 38, 255, 0.42);
     --last-move: rgba(157, 78, 221, 0.28);
+    --piece-w: #ffffff;
+    --piece-w-stroke: #12061f;
+    --piece-b: #16161a;
+    --piece-b-stroke: #d8c7eb;
+    --coord-color: rgba(255, 255, 255, 0.72);
+  }
+
+  body[data-theme="purple"] {
+    --sq-light: #8e5cff;
+    --sq-dark: #2a0d47;
+    --piece-w: #ffffff;
+    --piece-w-stroke: #11041f;
+    --piece-b: #141318;
+    --piece-b-stroke: #e4d4ff;
+    --coord-color: rgba(243, 232, 255, 0.75);
+  }
+
+  body[data-theme="bw"] {
+    --sq-light: #eceff4;
+    --sq-dark: #6b7280;
+    --piece-w: #ffffff;
+    --piece-w-stroke: #111827;
+    --piece-b: #111318;
+    --piece-b-stroke: #f9fafb;
+    --coord-color: rgba(17, 24, 39, 0.7);
+  }
+
+  body[data-theme="wood"] {
+    --sq-light: #f0d9b5;
+    --sq-dark: #8b5a2b;
+    --piece-w: #fffdf7;
+    --piece-w-stroke: #3b2314;
+    --piece-b: #2b180d;
+    --piece-b-stroke: #f0d9b5;
+    --coord-color: rgba(43, 24, 13, 0.72);
+  }
+
+  body[data-theme="blue"] {
+    --sq-light: #eef6ff;
+    --sq-dark: #2b6cb0;
+    --piece-w: #ffffff;
+    --piece-w-stroke: #0f2942;
+    --piece-b: #0f1b2d;
+    --piece-b-stroke: #dbeafe;
+    --coord-color: rgba(15, 41, 66, 0.72);
   }
 
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -51,22 +96,22 @@
 
   .turn-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); display: inline-block; }
   .turn-dot.white { background: #ffffff; }
-  .turn-dot.black { background: #1a0b2e; }
+  .turn-dot.black { background: #141318; }
 
-  .controls { display: flex; gap: 6px; flex-wrap: wrap; }
+  .controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
-  button {
+  button, select {
     background: #270b42;
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 7px 11px;
+    padding: 7px 10px;
     font-size: 0.82rem;
     font-weight: 600;
     cursor: pointer;
     transition: transform 0.1s, background 0.2s, border-color 0.2s;
   }
-  button:hover { background: #38115e; border-color: var(--accent); }
+  button:hover, select:hover { background: #38115e; border-color: var(--accent); }
   button:active { transform: scale(0.96); }
   button.active { background: var(--accent); color: #fff; border-color: #dfadff; }
 
@@ -98,15 +143,24 @@
   .square.selected { box-shadow: inset 0 0 0 3px #e2b8ff, inset 0 0 0 100px var(--highlight); }
   .square.in-check { box-shadow: inset 0 0 0 3px var(--danger), inset 0 0 0 100px rgba(255, 71, 111, 0.55); }
 
-  .coord { position: absolute; font-size: 0.62rem; font-weight: 700; color: rgba(243, 232, 255, 0.52); pointer-events: none; line-height: 1; }
+  .coord { position: absolute; font-size: 0.62rem; font-weight: 700; color: var(--coord-color); pointer-events: none; line-height: 1; }
   .coord.file { right: 4px; bottom: 3px; }
   .coord.rank { left: 4px; top: 3px; }
 
   .piece { font-size: clamp(27px, 8.2vw, 48px); line-height: 1; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), scale 0.14s ease; pointer-events: none; z-index: 2; }
   .board.flipped .piece, .board.flipped .coord { transform: rotate(180deg); }
   .piece.pop { scale: 1.14; }
-  .piece.white { color: #ffffff; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 0 0 2px #000; }
-  .piece.black { color: #d7a6ff; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 3px #140024; }
+
+  .piece.white {
+    color: var(--piece-w);
+    -webkit-text-stroke: 1.2px var(--piece-w-stroke);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  }
+  .piece.black {
+    color: var(--piece-b);
+    -webkit-text-stroke: 1.2px var(--piece-b-stroke);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  }
 
   .dot::after { content: ""; width: 28%; height: 28%; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); position: absolute; z-index: 3; pointer-events: none; }
   .capture-ring::after { content: ""; width: 84%; height: 84%; border-radius: 50%; border: 4px solid var(--danger); box-shadow: 0 0 10px rgba(255, 71, 111, 0.65); position: absolute; z-index: 3; pointer-events: none; }
@@ -121,7 +175,7 @@
   .moves-box { max-height: 44px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; color: var(--text); }
 </style>
 </head>
-<body>
+<body data-theme="purple">
 <div class="app">
   <div class="hud">
     <div class="status" id="status">
@@ -129,8 +183,14 @@
       <span id="statusText">Sıra: Beyaz</span>
     </div>
     <div class="controls">
+      <select id="themeSelect" aria-label="Tahta Teması">
+        <option value="purple">Mor–Koyu Mor</option>
+        <option value="bw">Beyaz–Siyah</option>
+        <option value="wood">Ten–Kahve</option>
+        <option value="blue">Mavi–Beyaz</option>
+      </select>
       <button id="soundToggle" class="active">Ses: AÇIK</button>
-      <button id="pickAudioBtn">Ses Tara/Seç</button>
+      <button id="pickAudioBtn">Ses Seç</button>
       <button id="flipToggle" class="active">Oto Döndür: AÇIK</button>
       <button id="undoBtn">Geri Al</button>
       <button id="resetBtn">Yeniden</button>
@@ -189,15 +249,19 @@ let audioCtx = null;
 const resolvedAudio = { move: null, capture: null, alert: null };
 const audioFileInput = document.getElementById('audioFileInput');
 const pickAudioBtn = document.getElementById('pickAudioBtn');
+const themeSelect = document.getElementById('themeSelect');
+
+function applyTheme(theme) {
+  document.body.setAttribute('data-theme', theme);
+  themeSelect.value = theme;
+  try { localStorage.setItem('sgm_chess_theme', theme); } catch (_) {}
+}
 
 function testAudioUrl(url) {
   return new Promise(resolve => {
     const a = new Audio();
     a.preload = 'metadata';
-    const done = ok => {
-      a.removeAttribute('src');
-      resolve(ok ? url : null);
-    };
+    const done = ok => { a.removeAttribute('src'); resolve(ok ? url : null); };
     a.addEventListener('canplaythrough', () => done(true), { once: true });
     a.addEventListener('loadedmetadata', () => done(true), { once: true });
     a.addEventListener('error', () => done(false), { once: true });
@@ -211,10 +275,7 @@ async function resolveSoundsByName() {
     for (const dir of SOUND_DIRS) {
       for (const name of SOUND_NAMES[key]) {
         const candidate = dir + name;
-        if (await testAudioUrl(candidate)) {
-          hit = candidate;
-          break;
-        }
+        if (await testAudioUrl(candidate)) { hit = candidate; break; }
       }
       if (hit) break;
     }
@@ -223,8 +284,7 @@ async function resolveSoundsByName() {
 }
 
 function bindPickedFiles(fileList) {
-  const files = Array.from(fileList || []);
-  for (const f of files) {
+  for (const f of Array.from(fileList || [])) {
     const lower = f.name.toLowerCase();
     const url = URL.createObjectURL(f);
     if (lower.includes('move')) resolvedAudio.move = url;
@@ -240,28 +300,18 @@ function synthFallback(type) {
   const now = audioCtx.currentTime;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
+  osc.connect(gain); gain.connect(audioCtx.destination);
   if (type === 'capture') {
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(240, now);
-    osc.frequency.exponentialRampToValueAtTime(85, now + 0.14);
-    gain.gain.setValueAtTime(0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(240, now); osc.frequency.exponentialRampToValueAtTime(85, now + 0.14);
+    gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
     osc.start(now); osc.stop(now + 0.16);
   } else if (type === 'alert') {
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.setValueAtTime(390, now + 0.09);
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(520, now); osc.frequency.setValueAtTime(390, now + 0.09);
+    gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
     osc.start(now); osc.stop(now + 0.25);
   } else {
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(340, now);
-    osc.frequency.exponentialRampToValueAtTime(190, now + 0.08);
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.type = 'sine'; osc.frequency.setValueAtTime(340, now); osc.frequency.exponentialRampToValueAtTime(190, now + 0.08);
+    gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
     osc.start(now); osc.stop(now + 0.1);
   }
 }
@@ -269,12 +319,8 @@ function synthFallback(type) {
 function playCue(type) {
   if (!soundEnabled) return;
   const src = resolvedAudio[type];
-  if (src) {
-    const a = new Audio(src);
-    a.play().catch(() => synthFallback(type));
-  } else {
-    synthFallback(type);
-  }
+  if (src) { const a = new Audio(src); a.play().catch(() => synthFallback(type)); }
+  else synthFallback(type);
 }
 
 let state = {}, history = [], autoFlip = true, selected = null, validMoves = [], pendingPromotion = null;
@@ -549,6 +595,7 @@ function render(popR = -1, popC = -1) {
 }
 function resetGame() { history = []; pendingPromotion = null; promoModal.classList.remove('open'); state = initialState(); selected = null; validMoves = []; render(); }
 
+themeSelect.addEventListener('change', e => applyTheme(e.target.value));
 soundToggle.addEventListener('click', () => { soundEnabled = !soundEnabled; soundToggle.textContent = `Ses: ${soundEnabled ? 'AÇIK' : 'KAPALI'}`; soundToggle.classList.toggle('active', soundEnabled); });
 pickAudioBtn.addEventListener('click', () => audioFileInput.click());
 audioFileInput.addEventListener('change', e => bindPickedFiles(e.target.files));
@@ -557,6 +604,7 @@ undoBtn.addEventListener('click', () => { if (!history.length || pendingPromotio
 resetBtn.addEventListener('click', resetGame);
 bannerResetBtn.addEventListener('click', resetGame);
 
+try { applyTheme(localStorage.getItem('sgm_chess_theme') || 'purple'); } catch (_) { applyTheme('purple'); }
 state = initialState();
 render();
 resolveSoundsByName();
