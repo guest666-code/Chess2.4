@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SGM Satranç v3.1</title>
+<style>
+  :root {
+    --bg: #070709;
+    --bg-glow: #14141a;
+    --panel: #141418;
+    --panel-2: #1d1d24;
+    --border: #2f2f3a;
+    --accent: #b026ff;
+    --sq-light: #f0d9b5;
+    --sq-dark: #8b5a2b;
+    --text: #f5f5f7;
+    --muted: #b4b4c2;
+    --danger: #ff476f;
+    --ok: #38e59d;
+    --highlight: rgba(176, 38, 255, 0.38);
+    --last-move: rgba(255, 214, 102, 0.28);
+    --piece-w: #fffdf7;
+    --piece-w-stroke: #3b2314;
+    --piece-b: #16161a;
+    --piece-b-stroke: #f0d9b5;
+    --coord-color: rgba(43, 24, 13, 0.75);
+  }
+
+  /* Arka plan temaları (varsayılan: siyah) */
+  body[data-bg="black"] { --bg: #070709; --bg-glow: #15151b; --panel: #131317; --panel-2: #1c1c22; --border: #2e2e38; }
+  body[data-bg="purple"] { --bg: #0d0116; --bg-glow: #270742; --panel: #170426; --panel-2: #220738; --border: #3c1361; }
+  body[data-bg="brown"] { --bg: #120b06; --bg-glow: #2c1b10; --panel: #1c110a; --panel-2: #29190f; --border: #4a2e1b; }
+  body[data-bg="blue"] { --bg: #07111e; --bg-glow: #102847; --panel: #0c1b2e; --panel-2: #132842; --border: #22446e; }
+  body[data-bg="gray"] { --bg: #141619; --bg-glow: #272b30; --panel: #1c1f24; --panel-2: #262a31; --border: #3b414b; }
+
+  /* Tahta temaları (varsayılan: wood / Ten-Kahve) */
+  body[data-board="wood"] {
+    --sq-light: #f0d9b5; --sq-dark: #8b5a2b;
+    --piece-w: #fffdf7; --piece-w-stroke: #3b2314;
+    --piece-b: #16161a; --piece-b-stroke: #f0d9b5;
+    --coord-color: rgba(43, 24, 13, 0.75);
+  }
+  body[data-board="bw"] {
+    --sq-light: #eceff4; --sq-dark: #6b7280;
+    --piece-w: #ffffff; --piece-w-stroke: #111827;
+    --piece-b: #111318; --piece-b-stroke: #f9fafb;
+    --coord-color: rgba(17, 24, 39, 0.75);
+  }
+  body[data-board="blue"] {
+    --sq-light: #eef6ff; --sq-dark: #2b6cb0;
+    --piece-w: #ffffff; --piece-w-stroke: #0f2942;
+    --piece-b: #0f1b2d; --piece-b-stroke: #dbeafe;
+    --coord-color: rgba(15, 41, 66, 0.75);
+  }
+  body[data-board="purple"] {
+    --sq-light: #8e5cff; --sq-dark: #2a0d47;
+    --piece-w: #ffffff; --piece-w-stroke: #11041f;
+    --piece-b: #141318; --piece-b-stroke: #e4d4ff;
+    --coord-color: rgba(243, 232, 255, 0.78);
+  }
+
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0; min-height: 100vh;
+    background: radial-gradient(circle at 50% 0%, var(--bg-glow) 0%, var(--bg) 72%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: 12px;
+  }
+
+  .app { width: 100%; max-width: 580px; display: flex; flex-direction: column; gap: 10px; }
+
+  .hud, .tray, .footer-bar, .gameover-banner {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .hud { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .status { font-weight: 700; font-size: 0.96rem; display: flex; align-items: center; gap: 8px; }
+  .status.check { color: #ff85a1; }
+  .status.over { color: var(--ok); }
+
+  .turn-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); display: inline-block; }
+  .turn-dot.white { background: #ffffff; }
+  .turn-dot.black { background: #141318; }
+
+  .controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+  button, select {
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 7px 10px; font-size: 0.8rem; font-weight: 600;
+    cursor: pointer; transition: transform 0.1s, background 0.2s, border-color 0.2s;
+  }
+  button:hover, select:hover { border-color: var(--accent); }
+  button:active { transform: scale(0.96); }
+  button.active { background: var(--accent); color: #fff; border-color: #dfadff; }
+
+  .gameover-banner {
+    display: none; padding: 10px 14px; border-color: var(--ok);
+    background: linear-gradient(90deg, rgba(56, 229, 157, 0.14), rgba(176, 38, 255, 0.18));
+    align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .gameover-banner.show { display: flex; }
+  .gameover-title { font-weight: 800; font-size: 0.94rem; color: #b8ffdf; }
+
+  .tray { padding: 6px 12px; min-height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+  .captured-pieces { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: 2px; font-size: 1.05rem; letter-spacing: 1px; max-width: calc(100% - 64px); }
+  .adv-badge { flex-shrink: 0; font-weight: 700; color: #e2b8ff; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px 7px; font-size: 0.78rem; }
+
+  .board-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; background: var(--panel); border: 2px solid var(--border); border-radius: 16px; padding: 8px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65); }
+  .board { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border-radius: 10px; overflow: hidden; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+  .board.locked { filter: saturate(0.75); }
+  .board.flipped { transform: rotate(180deg); }
+
+  .square { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .square.light { background: var(--sq-light); }
+  .square.dark { background: var(--sq-dark); }
+  .square.last-move::before { content: ""; position: absolute; inset: 0; background: var(--last-move); pointer-events: none; }
+  .square.selected { box-shadow: inset 0 0 0 3px #e2b8ff, inset 0 0 0 100px var(--highlight); }
+  .square.in-check { box-shadow: inset 0 0 0 3px var(--danger), inset 0 0 0 100px rgba(255, 71, 111, 0.55); }
+
+  .coord { position: absolute; font-size: 0.62rem; font-weight: 700; color: var(--coord-color); pointer-events: none; line-height: 1; }
+  .coord.file { right: 4px; bottom: 3px; }
+  .coord.rank { left: 4px; top: 3px; }
+
+  .piece { font-size: clamp(27px, 8.2vw, 48px); line-height: 1; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), scale 0.14s ease; pointer-events: none; z-index: 2; }
+  .board.flipped .piece, .board.flipped .coord { transform: rotate(180deg); }
+  .piece.pop { scale: 1.14; }
+  .piece.white { color: var(--piece-w); -webkit-text-stroke: 1.2px var(--piece-w-stroke); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
+  .piece.black { color: var(--piece-b); -webkit-text-stroke: 1.2px var(--piece-b-stroke); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+
+  .dot::after { content: ""; width: 28%; height: 28%; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); position: absolute; z-index: 3; pointer-events: none; }
+  .capture-ring::after { content: ""; width: 84%; height: 84%; border-radius: 50%; border: 4px solid var(--danger); box-shadow: 0 0 10px rgba(255, 71, 111, 0.65); position: absolute; z-index: 3; pointer-events: none; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--accent); border-radius: 16px; padding: 18px; width: 100%; max-width: 380px; box-shadow: 0 0 32px rgba(176, 38, 255, 0.3); }
+  .modal-title { font-weight: 800; font-size: 1rem; margin-bottom: 10px; text-align: center; }
+  .diff-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .promo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .promo-btn { font-size: 2rem; padding: 10px 0; }
+  .rules-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 0.88rem; line-height: 1.45; color: var(--muted); }
+  .rules-list strong { color: var(--text); }
+
+  .footer-bar { padding: 8px 12px; font-size: 0.82rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .moves-box { max-height: 44px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; color: var(--text); }
+</style>
+</head>
+<body data-bg="black" data-board="wood">
+<div class="app">
+  <div class="hud">
+    <div class="status" id="status">
+      <span class="turn-dot white" id="turnDot"></span>
+      <span id="statusText">Sıra: Beyaz</span>
+    </div>
+    <div class="controls">
+      <select id="boardThemeSelect" aria-label="Tahta Teması">
+        <option value="wood">Ten–Kahve</option>
+        <option value="bw">Beyaz–Siyah</option>
+        <option value="blue">Mavi–Beyaz</option>
+        <option value="purple">Mor–Koyu Mor</option>
+      </select>
+      <select id="bgThemeSelect" aria-label="Arka Plan Teması">
+        <option value="black">Arka Plan: Siyah</option>
+        <option value="purple">Arka Plan: Mor</option>
+        <option value="brown">Arka Plan: Kahve</option>
+        <option value="blue">Arka Plan: Mavi</option>
+        <option value="gray">Arka Plan: Gri</option>
+      </select>
+      <button id="aiBtn">AI ile Oyna</button>
+      <button id="rulesBtn">Kurallar</button>
+      <button id="soundToggle" class="active">Ses: AÇIK</button>
+      <button id="pickAudioBtn">Ses Seç</button>
+      <button id="flipToggle" class="active">Oto Döndür: AÇIK</button>
+      <button id="undoBtn">Geri Al</button>
+      <button id="resetBtn">Yeniden</button>
+    </div>
+  </div>
+
+  <input type="file" id="audioFileInput" accept="audio/*,.mp3,.ogg,.wav" multiple hidden>
+
+  <div class="gameover-banner" id="gameoverBanner">
+    <span class="gameover-title" id="gameoverText">Oyun Bitti</span>
+    <button id="bannerResetBtn" class="active">Yeni Maç</button>
+  </div>
+
+  <div class="tray"><div class="captured-pieces" id="topCaptured"></div><span class="adv-badge" id="topAdv" hidden></span></div>
+  <div class="board-wrap"><div class="board" id="board"></div></div>
+  <div class="tray"><div class="captured-pieces" id="bottomCaptured"></div><span class="adv-badge" id="bottomAdv" hidden></span></div>
+
+  <div class="footer-bar">
+    <span>Hamleler:</span>
+    <div class="moves-box" id="movesBox">—</div>
+  </div>
+</div>
+
+<!-- Zorluk Seçimi -->
+<div class="modal-backdrop" id="aiModal">
+  <div class="modal">
+    <div class="modal-title">Yapay Zeka Zorluğu Seç</div>
+    <div class="diff-grid" id="diffGrid"></div>
+    <button id="closeAiModal" style="width:100%;margin-top:10px;">2 Kişilik Modda Kal</button>
+  </div>
+</div>
+
+<!-- Terfi -->
+<div class="modal-backdrop" id="promoModal">
+  <div class="modal">
+    <div class="modal-title">Piyon Terfisi — Taş Seç</div>
+    <div class="promo-grid" id="promoGrid"></div>
+  </div>
+</div>
+
+<!-- Kurallar -->
+<div class="modal-backdrop" id="rulesModal">
+  <div class="modal">
+    <div class="modal-title">Özel Satranç Kuralları</div>
+    <ul class="rules-list">
+      <li><strong>Rok (Kısa / Uzun):</strong> Şahı güvene alıp kaleyi oyuna sokmak için yapılan tek hamlede iki taş oynatma kuralıdır (şah ve kale daha önce oynamamış olmalı, araları boş olmalı, şah şahta olmamalı ve tehditli kareden geçmemelidir).</li>
+      <li><strong>Geçerken alma (en passant):</strong> Rakip piyon ilk hamlesinde iki kare ilerleyip sizin piyonunuzun yanına gelirse, hemen sonraki hamlenizde onu çaprazdan geçmiş gibi alabilirsiniz.</li>
+      <li><strong>Piyon terfisi:</strong> Son yatay sıraya ulaşan piyon vezir, kale, fil veya at olarak oyuna devam eder.</li>
+    </ul>
+    <button id="closeRulesModal" class="active" style="width:100%;margin-top:14px;">Kapat</button>
+  </div>
+</div>
+
+<script>
+const SOUND_DIRS = ['./', './audio/', './sounds/', './assets/', './sfx/', '../', '../audio/'];
+const SOUND_NAMES = {
+  move: ['move-self.mp3', 'move.mp3', 'move-self.ogg', 'move-self.wav'],
+  capture: ['capture.mp3', 'capture.ogg', 'capture.wav'],
+  alert: ['notify.mp3', 'check.mp3', 'notify.ogg', 'notify.wav']
+};
+
+const DIFFICULTIES = [
+  { id: 'very_easy', label: 'Çok Kolay', depth: 1, noise: 900 },
+  { id: 'easy', label: 'Kolay', depth: 1, noise: 350 },
+  { id: 'normal', label: 'Normal', depth: 2, noise: 140 },
+  { id: 'hard', label: 'Zor', depth: 2, noise: 30 },
+  { id: 'very_hard', label: 'Çok Zor', depth: 3, noise: 10 },
+  { id: 'impossible', label: 'İmkansız', depth: 3, noise: 0 }
+];
+
+const PIECES = {
+  wK: '♚', wQ: '♛', wR: '♜', wB: '♝', wN: '♞', wP: '♟',
+  bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟'
+};
+const VALUES = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+const TRAY_VALUES = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
+const FILES = ['a','b','c','d','e','f','g','h'];
+
+let soundEnabled = true, audioCtx = null;
+const resolvedAudio = { move: null, capture: null, alert: null };
+let aiConfig = null;
+let aiThinking = false;
+
+const boardThemeSelect = document.getElementById('boardThemeSelect');
+const bgThemeSelect = document.getElementById('bgThemeSelect');
+const aiBtn = document.getElementById('aiBtn');
+const aiModal = document.getElementById('aiModal');
+const diffGrid = document.getElementById('diffGrid');
+const closeAiModal = document.getElementById('closeAiModal');
+const rulesBtn = document.getElementById('rulesBtn');
+const rulesModal = document.getElementById('rulesModal');
+const closeRulesModal = document.getElementById('closeRulesModal');
+
+function applyBoardTheme(v) { document.body.setAttribute('data-board', v); boardThemeSelect.value = v; try { localStorage.setItem('sgm_board_theme', v); } catch (_) {} }
+function applyBgTheme(v) { document.body.setAttribute('data-bg', v); bgThemeSelect.value = v; try { localStorage.setItem('sgm_bg_theme', v); } catch (_) {} }
+
+function testAudioUrl(url) {
+  return new Promise(resolve => {
+    const a = new Audio(); a.preload = 'metadata';
+    const done = ok => { a.removeAttribute('src'); resolve(ok ? url : null); };
+    a.addEventListener('canplaythrough', () => done(true), { once: true });
+    a.addEventListener('loadedmetadata', () => done(true), { once: true });
+    a.addEventListener('error', () => done(false), { once: true });
+    a.src = url;
+  });
+}
+async function resolveSoundsByName() {
+  for (const key of Object.keys(SOUND_NAMES)) {
+    let hit = null;
+    for (const dir of SOUND_DIRS) {
+      for (const name of SOUND_NAMES[key]) {
+        if (await testAudioUrl(dir + name)) { hit = dir + name; break; }
+      }
+      if (hit) break;
+    }
+    resolvedAudio[key] = hit;
+  }
+}
+function bindPickedFiles(fileList) {
+  for (const f of Array.from(fileList || [])) {
+    const lower = f.name.toLowerCase(), url = URL.createObjectURL(f);
+    if (lower.includes('move')) resolvedAudio.move = url;
+    else if (lower.includes('capture') || lower.includes('take')) resolvedAudio.capture = url;
+    else if (lower.includes('notify') || lower.includes('check') || lower.includes('alert')) resolvedAudio.alert = url;
+  }
+}
+function synthFallback(type) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  if (!audioCtx) audioCtx = new Ctx();
+  const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  if (type === 'capture') { osc.type = 'triangle'; osc.frequency.setValueAtTime(240, now); osc.frequency.exponentialRampToValueAtTime(85, now + 0.14); gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15); osc.start(now); osc.stop(now + 0.16); }
+  else if (type === 'alert') { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(520, now); osc.frequency.setValueAtTime(390, now + 0.09); gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24); osc.start(now); osc.stop(now + 0.25); }
+  else { osc.type = 'sine'; osc.frequency.setValueAtTime(340, now); osc.frequency.exponentialRampToValueAtTime(190, now + 0.08); gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09); osc.start(now); osc.stop(now + 0.1); }
+}
+function playCue(type) {
+  if (!soundEnabled) return;
+  const src = resolvedAudio[type];
+  if (src) { const a = new Audio(src); a.play().catch(() => synthFallback(type)); } else synthFallback(type);
+}
+
+let state = {}, history = [], autoFlip = true, selected = null, validMoves = [], pendingPromotion = null;
+const boardEl = document.getElementById('board');
+const statusEl = document.getElementById('status');
+const statusText = document.getElementById('statusText');
+const turnDot = document.getElementById('turnDot');
+const movesBox = document.getElementById('movesBox');
+const soundToggle = document.getElementById('soundToggle');
+const pickAudioBtn = document.getElementById('pickAudioBtn');
+const audioFileInput = document.getElementById('audioFileInput');
+const flipToggle = document.getElementById('flipToggle');
+const undoBtn = document.getElementById('undoBtn');
+const resetBtn = document.getElementById('resetBtn');
+const bannerEl = document.getElementById('gameoverBanner');
+const bannerText = document.getElementById('gameoverText');
+const bannerResetBtn = document.getElementById('bannerResetBtn');
+const promoModal = document.getElementById('promoModal');
+const promoGrid = document.getElementById('promoGrid');
+
+function initialState() {
+  return {
+    board: [
+      ['bR','bN','bB','bQ','bK','bB','bN','bR'],
+      ['bP','bP','bP','bP','bP','bP','bP','bP'],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      ['wP','wP','wP','wP','wP','wP','wP','wP'],
+      ['wR','wN','wB','wQ','wK','wB','wN','wR']
+    ],
+    turn: 'w', castling: { wK: true, wQ: true, bK: true, bQ: true },
+    enPassant: null, lastMove: null, captured: { w: [], b: [] },
+    moves: [], gameOver: false, resultText: ''
+  };
+}
+function cloneState(s) {
+  return {
+    board: s.board.map(r => r.slice()), turn: s.turn, castling: { ...s.castling },
+    enPassant: s.enPassant ? { ...s.enPassant } : null,
+    lastMove: s.lastMove ? { ...s.lastMove } : null,
+    captured: { w: s.captured.w.slice(), b: s.captured.b.slice() },
+    moves: s.moves.slice(), gameOver: s.gameOver, resultText: s.resultText
+  };
+}
+function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+function colorOf(p) { return p ? p[0] : null; }
+function findKing(board, color) {
+  const target = color + 'K';
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (board[r][c] === target) return { r, c };
+  return null;
+}
+function isSquareAttacked(board, r, c, byColor) {
+  const pawnDir = byColor === 'w' ? 1 : -1;
+  for (const dc of [-1, 1]) { const pr = r + pawnDir, pc = c + dc; if (inBounds(pr, pc) && board[pr][pc] === byColor + 'P') return true; }
+  for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) { const nr = r + dr, nc = c + dc; if (inBounds(nr, nc) && board[nr][nc] === byColor + 'N') return true; }
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue; const nr = r + dr, nc = c + dc; if (inBounds(nr, nc) && board[nr][nc] === byColor + 'K') return true; }
+  for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) { let nr = r + dr, nc = c + dc; while (inBounds(nr, nc)) { const p = board[nr][nc]; if (p) { if (colorOf(p) === byColor && (p[1] === 'R' || p[1] === 'Q')) return true; break; } nr += dr; nc += dc; } }
+  for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) { let nr = r + dr, nc = c + dc; while (inBounds(nr, nc)) { const p = board[nr][nc]; if (p) { if (colorOf(p) === byColor && (p[1] === 'B' || p[1] === 'Q')) return true; break; } nr += dr; nc += dc; } }
+  return false;
+}
+function isInCheck(board, color) { const k = findKing(board, color); return k ? isSquareAttacked(board, k.r, k.c, color === 'w' ? 'b' : 'w') : false; }
+
+function getPseudoMoves(s, r, c) {
+  const board = s.board, p = board[r][c];
+  if (!p) return [];
+  const color = p[0], type = p[1], opp = color === 'w' ? 'b' : 'w', moves = [];
+  if (type === 'P') {
+    const dir = color === 'w' ? -1 : 1, startRow = color === 'w' ? 6 : 1;
+    if (inBounds(r + dir, c) && !board[r + dir][c]) {
+      moves.push({ fr: r, fc: c, tr: r + dir, tc: c });
+      if (r === startRow && !board[r + 2 * dir][c]) moves.push({ fr: r, fc: c, tr: r + 2 * dir, tc: c, doublePawn: true });
+    }
+    for (const dc of [-1, 1]) {
+      const nr = r + dir, nc = c + dc;
+      if (!inBounds(nr, nc)) continue;
+      if (board[nr][nc] && colorOf(board[nr][nc]) === opp) moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: true });
+      else if (s.enPassant && s.enPassant.r === nr && s.enPassant.c === nc) moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: true, enPassant: true });
+    }
+  } else if (type === 'N') {
+    for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+      const nr = r + dr, nc = c + dc;
+      if (inBounds(nr, nc) && colorOf(board[nr][nc]) !== color) moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: !!board[nr][nc] });
+    }
+  } else if (type === 'B' || type === 'R' || type === 'Q') {
+    const dirs = [];
+    if (type !== 'R') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+    if (type !== 'B') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+    for (const [dr, dc] of dirs) {
+      let nr = r + dr, nc = c + dc;
+      while (inBounds(nr, nc)) {
+        const target = board[nr][nc];
+        if (!target) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+        else { if (colorOf(target) === opp) moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: true }); break; }
+        nr += dr; nc += dc;
+      }
+    }
+  } else if (type === 'K') {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const nr = r + dr, nc = c + dc;
+      if (inBounds(nr, nc) && colorOf(board[nr][nc]) !== color) moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: !!board[nr][nc] });
+    }
+    const row = color === 'w' ? 7 : 0;
+    if (r === row && c === 4 && !isInCheck(board, color)) {
+      if (
+        s.castling[color + 'K'] &&
+        board[row][7] === color + 'R' &&
+        !board[row][5] && !board[row][6] &&
+        !isSquareAttacked(board, row, 4, opp) &&
+        !isSquareAttacked(board, row, 5, opp) &&
+        !isSquareAttacked(board, row, 6, opp)
+      ) {
+        moves.push({ fr: row, fc: 4, tr: row, tc: 6, castle: 'K' });
+      }
+      if (
+        s.castling[color + 'Q'] &&
+        board[row][0] === color + 'R' &&
+        !board[row][1] && !board[row][2] && !board[row][3] &&
+        !isSquareAttacked(board, row, 4, opp) &&
+        !isSquareAttacked(board, row, 3, opp) &&
+        !isSquareAttacked(board, row, 2, opp)
+      ) {
+        moves.push({ fr: row, fc: 4, tr: row, tc: 2, castle: 'Q' });
+      }
+    }
+  }
+  return moves;
+}
+
+function applyMoveRaw(s, m, promoType = 'Q') {
+  const b = s.board, p = b[m.fr][m.fc];
+  b[m.fr][m.fc] = null;
+
+  let capturedPiece = b[m.tr][m.tc];
+  if (m.enPassant) { capturedPiece = b[m.fr][m.tc]; b[m.fr][m.tc] = null; }
+  if (capturedPiece) s.captured[p[0]].push(capturedPiece);
+
+  if (m.castle === 'K') {
+    b[m.tr][5] = b[m.tr][7];
+    b[m.tr][7] = null;
+  } else if (m.castle === 'Q') {
+    b[m.tr][3] = b[m.tr][0];
+    b[m.tr][0] = null;
+  }
+
+  const isPromo = p[1] === 'P' && (m.tr === 0 || m.tr === 7);
+  b[m.tr][m.tc] = isPromo ? (p[0] + promoType) : p;
+
+  if (p === 'wK') { s.castling.wK = false; s.castling.wQ = false; }
+  if (p === 'bK') { s.castling.bK = false; s.castling.bQ = false; }
+  if ((m.fr === 7 && m.fc === 0) || (m.tr === 7 && m.tc === 0)) s.castling.wQ = false;
+  if ((m.fr === 7 && m.fc === 7) || (m.tr === 7 && m.tc === 7)) s.castling.wK = false;
+  if ((m.fr === 0 && m.fc === 0) || (m.tr === 0 && m.tc === 0)) s.castling.bQ = false;
+  if ((m.fr === 0 && m.fc === 7) || (m.tr === 0 && m.tc === 7)) s.castling.bK = false;
+
+  s.enPassant = m.doublePawn ? { r: (m.fr + m.tr) / 2, c: m.fc } : null;
+  s.lastMove = { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc };
+  s.turn = s.turn === 'w' ? 'b' : 'w';
+  return !!capturedPiece;
+}
+
+function getLegalMoves(s, r, c) {
+  const p = s.board[r][c];
+  if (!p || colorOf(p) !== s.turn) return [];
+  return getPseudoMoves(s, r, c).filter(m => {
+    const test = cloneState(s);
+    applyMoveRaw(test, m);
+    return !isInCheck(test.board, p[0]);
+  });
+}
+function getAllLegalMoves(s, color) {
+  const all = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (colorOf(s.board[r][c]) === color) all.push(...getLegalMoves(s, r, c));
+  return all;
+}
+function formatMove(m, promoType) {
+  if (m.castle === 'K') return 'O-O';
+  if (m.castle === 'Q') return 'O-O-O';
+  return FILES[m.fc] + (8 - m.fr) + (m.capture ? 'x' : '-') + FILES[m.tc] + (8 - m.tr) + (promoType ? '=' + promoType : '');
+}
+
+function evaluateBoard(board) {
+  let score = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = board[r][c];
+    if (!p) continue;
+    const v = VALUES[p[1]] || 0;
+    const center = (3.5 - Math.abs(3.5 - r)) + (3.5 - Math.abs(3.5 - c));
+    score += (p[0] === 'w' ? 1 : -1) * (v + center * 4);
+  }
+  return score;
+}
+function minimax(s, depth, alpha, beta, maximizing) {
+  const moves = getAllLegalMoves(s, s.turn);
+  if (moves.length === 0) {
+    if (isInCheck(s.board, s.turn)) return maximizing ? -999999 - depth : 999999 + depth;
+    return 0;
+  }
+  if (depth === 0) return evaluateBoard(s.board);
+  if (maximizing) {
+    let best = -Infinity;
+    for (const m of moves) {
+      const next = cloneState(s); applyMoveRaw(next, m, 'Q');
+      const val = minimax(next, depth - 1, alpha, beta, false);
+      if (val > best) best = val;
+      if (best > alpha) alpha = best;
+      if (beta <= alpha) break;
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for (const m of moves) {
+      const next = cloneState(s); applyMoveRaw(next, m, 'Q');
+      const val = minimax(next, depth - 1, alpha, beta, true);
+      if (val < best) best = val;
+      if (best < beta) beta = best;
+      if (beta <= alpha) break;
+    }
+    return best;
+  }
+}
+function pickAiMove() {
+  const moves = getAllLegalMoves(state, aiConfig.side);
+  if (!moves.length) return null;
+  const aiMax = aiConfig.side === 'w';
+  let bestMove = moves[0], bestScore = aiMax ? -Infinity : Infinity;
+  for (const m of moves) {
+    const next = cloneState(state); applyMoveRaw(next, m, 'Q');
+    let score = minimax(next, aiConfig.depth - 1, -Infinity, Infinity, !aiMax);
+    if (aiConfig.noise > 0) score += (Math.random() * 2 - 1) * aiConfig.noise;
+    if (aiMax ? score > bestScore : score < bestScore) { bestScore = score; bestMove = m; }
+  }
+  return bestMove;
+}
+
+function openPromotionModal(color, onPick) {
+  promoGrid.innerHTML = '';
+  for (const t of ['Q', 'R', 'B', 'N']) {
+    const btn = document.createElement('button'); btn.className = 'promo-btn'; btn.textContent = PIECES[color + t];
+    btn.addEventListener('click', () => { promoModal.classList.remove('open'); pendingPromotion = null; onPick(t); });
+    promoGrid.appendChild(btn);
+  }
+  promoModal.classList.add('open');
+}
+
+function finalizeMove(m, promoType = null) {
+  history.push(cloneState(state));
+  const label = formatMove(m, promoType);
+  const didCapture = applyMoveRaw(state, m, promoType || 'Q');
+  state.moves.push(label);
+
+  const inCheckNow = isInCheck(state.board, state.turn);
+  const anyMove = getAllLegalMoves(state, state.turn).length > 0;
+  if (!anyMove) {
+    state.gameOver = true;
+    state.resultText = inCheckNow ? `ŞAH MAT! ${state.turn === 'w' ? 'Siyah' : 'Beyaz'} kazandı` : 'PAT! Berabere';
+    playCue('alert');
+  } else if (inCheckNow) playCue('alert');
+  else if (didCapture) playCue('capture');
+  else playCue('move');
+
+  selected = null; validMoves = [];
+  render(m.tr, m.tc);
+
+  if (!state.gameOver && aiConfig && state.turn === aiConfig.side) {
+    aiThinking = true;
+    setTimeout(() => {
+      const aiMove = pickAiMove();
+      aiThinking = false;
+      if (aiMove) finalizeMove(aiMove, aiMove.tr === 0 || aiMove.tr === 7 ? 'Q' : null);
+    }, 180);
+  }
+}
+
+function makeMove(m) {
+  const p = state.board[m.fr][m.fc];
+  if (p[1] === 'P' && (m.tr === 0 || m.tr === 7)) { pendingPromotion = m; openPromotionModal(p[0], promoType => finalizeMove(m, promoType)); return; }
+  finalizeMove(m, null);
+}
+
+function onSquareClick(r, c) {
+  if (state.gameOver || pendingPromotion || aiThinking) return;
+  if (aiConfig && state.turn === aiConfig.side) return;
+  const chosen = validMoves.find(m => m.tr === r && m.tc === c);
+  if (chosen) { makeMove(chosen); return; }
+  const p = state.board[r][c];
+  if (p && colorOf(p) === state.turn) { selected = { r, c }; validMoves = getLegalMoves(state, r, c); }
+  else { selected = null; validMoves = []; }
+  render();
+}
+
+function materialScore(arr) { return arr.reduce((acc, p) => acc + (TRAY_VALUES[p[1]] || 0), 0); }
+function renderTrays(flipped) {
+  const diff = materialScore(state.captured.w) - materialScore(state.captured.b);
+  const setTray = (color, piecesEl, advEl) => {
+    piecesEl.innerHTML = state.captured[color].map(p => `<span class="piece ${p[0] === 'w' ? 'white' : 'black'}" style="font-size:1.05rem">${PIECES[p]}</span>`).join('');
+    const d = color === 'w' ? diff : -diff;
+    advEl.hidden = !(d > 0);
+    if (d > 0) advEl.textContent = `+${d}`;
+  };
+  setTray(flipped ? 'w' : 'b', document.getElementById('topCaptured'), document.getElementById('topAdv'));
+  setTray(flipped ? 'b' : 'w', document.getElementById('bottomCaptured'), document.getElementById('bottomAdv'));
+}
+
+function render(popR = -1, popC = -1) {
+  boardEl.innerHTML = '';
+  const flipped = !aiConfig && autoFlip && state.turn === 'b';
+  boardEl.classList.toggle('flipped', flipped);
+  boardEl.classList.toggle('locked', state.gameOver);
+  const checkKing = isInCheck(state.board, state.turn) ? findKing(state.board, state.turn) : null;
+
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const sq = document.createElement('div');
+    sq.className = 'square ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+    if (state.lastMove && ((state.lastMove.fr === r && state.lastMove.fc === c) || (state.lastMove.tr === r && state.lastMove.tc === c))) sq.classList.add('last-move');
+    if (selected && selected.r === r && selected.c === c) sq.classList.add('selected');
+    if (checkKing && checkKing.r === r && checkKing.c === c) sq.classList.add('in-check');
+    const moveHint = validMoves.find(m => m.tr === r && m.tc === c);
+    if (moveHint && !state.gameOver) sq.classList.add(moveHint.capture ? 'capture-ring' : 'dot');
+    if (r === 7) { const f = document.createElement('span'); f.className = 'coord file'; f.textContent = FILES[c]; sq.appendChild(f); }
+    if (c === 0) { const rk = document.createElement('span'); rk.className = 'coord rank'; rk.textContent = String(8 - r); sq.appendChild(rk); }
+    const p = state.board[r][c];
+    if (p) {
+      const span = document.createElement('span');
+      span.className = 'piece ' + (p[0] === 'w' ? 'white' : 'black') + (r === popR && c === popC ? ' pop' : '');
+      span.textContent = PIECES[p];
+      sq.appendChild(span);
+    }
+    sq.addEventListener('click', () => onSquareClick(r, c));
+    boardEl.appendChild(sq);
+  }
+
+  renderTrays(flipped);
+  turnDot.className = 'turn-dot ' + (state.turn === 'w' ? 'white' : 'black');
+  statusEl.classList.remove('check', 'over');
+  if (state.gameOver) {
+    statusEl.classList.add('over');
+    statusText.textContent = state.resultText;
+    bannerText.textContent = `${state.resultText} — Tahta kilitlendi`;
+    bannerEl.classList.add('show');
+  } else {
+    bannerEl.classList.remove('show');
+    const label = state.turn === 'w' ? 'Beyaz' : (aiConfig ? `Siyah (AI: ${aiConfig.label})` : 'Siyah');
+    if (checkKing) statusEl.classList.add('check');
+    statusText.textContent = `Sıra: ${label}${checkKing ? ' (Şah!)' : ''}`;
+  }
+
+  aiBtn.classList.toggle('active', !!aiConfig);
+  aiBtn.textContent = aiConfig ? `AI: ${aiConfig.label}` : 'AI ile Oyna';
+  movesBox.textContent = state.moves.length ? state.moves.join('  ') : '—';
+  movesBox.scrollTop = movesBox.scrollHeight;
+}
+
+function resetGame() { history = []; pendingPromotion = null; aiThinking = false; promoModal.classList.remove('open'); state = initialState(); selected = null; validMoves = []; render(); }
+
+function buildDiffButtons() {
+  diffGrid.innerHTML = '';
+  for (const d of DIFFICULTIES) {
+    const btn = document.createElement('button');
+    btn.textContent = d.label;
+    btn.addEventListener('click', () => {
+      aiConfig = { ...d, side: 'b' };
+      aiModal.classList.remove('open');
+      resetGame();
+    });
+    diffGrid.appendChild(btn);
+  }
+}
+
+aiBtn.addEventListener('click', () => aiModal.classList.add('open'));
+closeAiModal.addEventListener('click', () => { aiConfig = null; aiModal.classList.remove('open'); resetGame(); });
+rulesBtn.addEventListener('click', () => rulesModal.classList.add('open'));
+closeRulesModal.addEventListener('click', () => rulesModal.classList.remove('open'));
+boardThemeSelect.addEventListener('change', e => applyBoardTheme(e.target.value));
+bgThemeSelect.addEventListener('change', e => applyBgTheme(e.target.value));
+soundToggle.addEventListener('click', () => { soundEnabled = !soundEnabled; soundToggle.textContent = `Ses: ${soundEnabled ? 'AÇIK' : 'KAPALI'}`; soundToggle.classList.toggle('active', soundEnabled); });
+pickAudioBtn.addEventListener('click', () => audioFileInput.click());
+audioFileInput.addEventListener('change', e => bindPickedFiles(e.target.files));
+flipToggle.addEventListener('click', () => { autoFlip = !autoFlip; flipToggle.textContent = `Oto Döndür: ${autoFlip ? 'AÇIK' : 'KAPALI'}`; flipToggle.classList.toggle('active', autoFlip); render(); });
+undoBtn.addEventListener('click', () => {
+  if (!history.length || pendingPromotion || aiThinking) return;
+  const steps = aiConfig && state.turn === 'w' ? 2 : 1;
+  for (let i = 0; i < steps && history.length; i++) state = history.pop();
+  selected = null; validMoves = []; render();
+});
+resetBtn.addEventListener('click', resetGame);
+bannerResetBtn.addEventListener('click', resetGame);
+
+buildDiffButtons();
+try {
+  applyBoardTheme(localStorage.getItem('sgm_board_theme') || 'wood');
+  applyBgTheme(localStorage.getItem('sgm_bg_theme') || 'black');
+} catch (_) {
+  applyBoardTheme('wood');
+  applyBgTheme('black');
+}
+state = initialState();
+render();
+resolveSoundsByName();
+</script>
+</body>
+</html>
